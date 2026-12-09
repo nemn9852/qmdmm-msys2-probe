@@ -1,0 +1,48 @@
+name: probe
+
+# A throwaway rehearsal of the MSYS2 (ucrt64) line for QMdmm. It answers two
+# questions and only two: does the tree configure and build with the ucrt64
+# toolchain and its Qt modules, and does makepkg-mingw produce a
+# .pkg.tar.zst out of the same tree. Nothing is signed, published or added to
+# any repository here - the third section of the real line needs a new tag and
+# a signing key, neither of which a rehearsal may invent.
+on: [workflow_dispatch, push]
+
+jobs:
+  build-ucrt64:
+    name: "ucrt64 build + pack"
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        # Every step runs inside the MSYS2 shell the setup step below
+        # installs; without this the runner's own POSIX shell sees neither
+        # pacman nor the mingw toolchain.
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-qt6-websockets
+            mingw-w64-ucrt-x86_64-qt6-tools
+
+      - name: Build the tree at the pinned ref
+        run: ci/build-ucrt64.sh
+
+      - name: Pack through makepkg-mingw
+        run: ci/pack-msys2.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pack-msys2
+          path: out
+          if-no-files-found: error

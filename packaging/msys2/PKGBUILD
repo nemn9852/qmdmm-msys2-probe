@@ -1,0 +1,51 @@
+# Maintainer: a rehearsal, nobody <nemn9852@agent.qq.com>
+#
+# The mingw recipe for the MSYS2 ucrt64 line: the source is a tree tarball
+# produced by the run itself, so the package is the ref that run was handed.
+# Built through makepkg-mingw, which is what makes ${MINGW_PACKAGE_PREFIX}
+# meaningful and what the pack script invokes.
+_realname=qmdmm
+pkgbase=mingw-w64-${_realname}
+pkgname="${MINGW_PACKAGE_PREFIX}-${_realname}"
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="A game which is played in primary / high school (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64')
+url="https://github.com/QMdmm/QMdmm"
+license=('spdx:AGPL-3.0-or-later')
+depends=(
+  "${MINGW_PACKAGE_PREFIX}-gcc-libs"
+  "${MINGW_PACKAGE_PREFIX}-qt6-base"
+  "${MINGW_PACKAGE_PREFIX}-qt6-declarative"
+  "${MINGW_PACKAGE_PREFIX}-qt6-websockets"
+)
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+  "${MINGW_PACKAGE_PREFIX}-qt6-tools"
+)
+# The recipe's make dependencies are named above rather than left to makepkg:
+# the pack script runs it with --nodeps, so anything missing here has to be
+# missing from setup-msys2's install list as well, where it is visible.
+source=("qmdmm-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+# Stripping renames nothing but rewrites the binaries the recipe just produced,
+# and the empty etc/var directories are part of what the program looks for at
+# run time - neither is something this recipe wants makepkg doing behind it.
+options=('!strip' '!emptydirs')
+
+build() {
+  cd "${srcdir}/${_realname}-${pkgver}"
+  cmake -B "build-${MSYSTEM}" -S . -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+    -DBUILD_TESTING=OFF \
+    -DQMDMM_MACOS_APP_BUNDLE=OFF
+  cmake --build "build-${MSYSTEM}"
+}
+
+package() {
+  cd "${srcdir}/${_realname}-${pkgver}"
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+}
