@@ -1,0 +1,8 @@
+# This repository is checked out on Windows runners as well as Linux ones, and
+# two consumers read files straight from the working tree: makepkg-mingw
+# refuses a recipe that is not LF, and the shell scripts are interpreted by
+# MSYS2's bash. An index that happens to hold LF is not enough - what matters
+# is what the checkout writes, so the line ending is fixed here rather than
+# scrubbed by each consumer afterwards.
+packaging/** eol=lf
+*.sh eol=lf

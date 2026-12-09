@@ -34,3 +34,15 @@ command -v makepkg-mingw
 mkdir -p out
 cp -v msys2-build/*.pkg.tar.zst out/
 ls -l out
+
+# Read the package back rather than trusting the filename: the member list
+# says what actually went in and the metadata says the name the repository
+# would index it under. Neither may fail the run - they are here to be read,
+# not to gate anything, and pacman -Qip reads the archive alone so a failure
+# would mean the shell lost pacman, not that the package is wrong.
+for f in out/*.pkg.tar.zst; do
+  echo "== members of $f =="
+  bsdtar -tvf "$f"
+  echo "== metadata of $f =="
+  pacman -Qip "$f" || echo "WARN: pacman -Qip could not read $f"
+done
