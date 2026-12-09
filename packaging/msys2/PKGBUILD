@@ -37,9 +37,15 @@ options=('!strip' '!emptydirs')
 
 build() {
   cd "${srcdir}/${_realname}-${pkgver}"
+  # The install prefix is written as the path inside the MSYS2 root, not as the
+  # expanded ${MINGW_PREFIX}: that one is an absolute host path, and CMake would
+  # bake it into every install rule, so $pkgdir would end up holding a directory
+  # named after the build agent's own filesystem. MSYS2_ARG_CONV_EXCL keeps the
+  # shell from translating the path back into a host one on the way in.
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
   cmake -B "build-${MSYSTEM}" -S . -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+    -DCMAKE_INSTALL_PREFIX="/${MSYSTEM,,}" \
     -DBUILD_TESTING=OFF \
     -DQMDMM_MACOS_APP_BUNDLE=OFF
   cmake --build "build-${MSYSTEM}"
