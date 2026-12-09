@@ -26,7 +26,15 @@ jobs:
         with:
           msystem: UCRT64
           update: true
+          # `git` is the MSYS package, not a mingw one: the fetch in the first
+          # step runs in the MSYS2 shell, and the base system ships neither git
+          # nor much else. Everything below it is the ucrt64 toolchain and the
+          # Qt modules QMdmm links, LinguistTools included (qt6-tools).
+          #
+          # makepkg-mingw is not in this list because it is not a package: it
+          # ships inside `pacman` itself, which the base system always has.
           install: >-
+            git
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
